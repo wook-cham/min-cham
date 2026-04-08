@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>학습 구간 설정 인터랙션 (Spacious & Refined)</title>
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <style>
+        :root {
+            /* 메인 포인트 컬러 */
+            --primary: #9C27B0;
+            --primary-light: #FAF5FB; /* 숨통이 트이는 아주 맑은 틴트 배경 */
+            --primary-hover: #8E24AA;
+            
+            /* 그레이 스케일 */
+            --text-strong: #111827; 
+            --text-base: #374151;   
+            --text-muted: #6B7280;  
+            --text-light: #9CA3AF;  
+            
+            --border-color: #E5E7EB;
+            --bg-body: #F3F4F6;
+            --bg-card: #FFFFFF;
+        }
+
+        /* 전체 폰트 강제 적용 및 행간/자간 최적화 */
+        * {
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif !important;
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0; padding: 50px 20px; background-color: var(--bg-body); 
+            display: flex; justify-content: center; 
+            -webkit-font-smoothing: antialiased;
+            color: var(--text-base);
+            line-height: 1.5; /* 전체 행간을 넓혀서 답답함 해소 */
+        }
+
+        /* 메인 컨테이너 (여백 확대) */
+        .modal-container {
+            width: 100%; max-width: 700px; background: var(--bg-card); 
+            border-radius: 24px; padding: 48px; /* 내부 여백을 시원하게 확대 */
+            box-shadow: 0 12px 30px -5px rgba(0, 0, 0, 0.04), 0 4px 15px -5px rgba(0, 0, 0, 0.02);
+        }
+
+        /* --------------------------------------
+           [1] 요약 탭 (시작점 - 목표점)
+           -------------------------------------- */
+        .summary-bar {
+            position: relative; display: flex; justify-content: space-between; align-items: stretch;
+            margin-bottom: 48px; gap: 24px; /* 탭 사이 간격 넓힘 */
+        }
+        
+        /* 중앙 화살표 */
+        .center-arrow {
+            position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+            display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 10;
+            color: var(--text-light); 
+        }
+
+        /* 탭 카드 기본 */
+        .summary-point { 
+            display: flex; flex-direction: column; justify-content: center; gap: 12px; cursor: pointer; 
+            padding: 24px 28px; border-radius: 16px; background: #F9FAFB; 
+            border: 1px solid var(--border-color); 
+            transition: all 0.2s ease-in-out; flex: 1; z-index: 1; 
+        }
+        .summary-point:hover { border-color: #D1D5DB; background: #F3F4F6; }
+        
+        /* 선택된 탭 */
+        .summary-point.active { 
+            border-color: var(--primary); 
+            background: var(--primary-light); 
+            box-shadow: 0 0 0 1px var(--primary); 
+        }
+
+        /* 라벨 (시작점/목표점) */
+        .point-label { font-size: 14px; font-weight: 600; color: var(--text-light); display: flex; align-items: center; gap: 8px; }
+        .point-label.end { justify-content: flex-end; }
+        
+        .point-icon { 
+            width: 22px; height: 22px; border-radius: 6px; 
+            display: flex; align-items: center; justify-content: center; 
+            background: #F3F4F6; color: var(--text-muted); 
+        }
+        
+        /* 밸류 텍스트 */
+        .point-value { display: flex; align-items: baseline; gap: 10px; }
+        .point-value.end { justify-content: flex-end; }
+        .val-cat { font-size: 20px; font-weight: 500; color: var(--text-base); }
+        .val-lvl { font-size: 18px; font-weight: 800; color: var(--primary); letter-spacing: -0.02em; } /* 레벨값은 뚜렷하게 */
+
+        /* --------------------------------------
+           [2] 설정 영역 타이틀 & 카테고리
+           -------------------------------------- */
+        .col-title { font-size: 20px; font-weight: 700; color: var(--text-strong); margin-bottom: 24px; letter-spacing: -0.01em; }
+
+        .cat-list { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 32px; } /* 버튼 사이 여백 넓힘 */
+        
+        /* 카테고리 칩 */
+        .cat-btn {
+            padding: 12px 18px; font-size: 15px; font-weight: 500; border-radius: 12px; 
+            background: var(--bg-card); color: var(--text-muted); cursor: pointer; 
+            border: 1px solid var(--border-color);
+            transition: all 0.15s ease;
+        }
+        .cat-btn:hover { border-color: var(--text-light); color: var(--text-strong); }
+        
+        /* 카테고리 상태 */
+        .cat-btn.in-range { background: var(--primary-light); color: var(--primary); border-color: #F0DDF4; font-weight: 600; }
+        .cat-btn.is-start, .cat-btn.is-goal, .cat-btn.is-start.is-goal { 
+            background: var(--primary); color: #FFFFFF; border-color: var(--primary); font-weight: 600; 
+            box-shadow: 0 4px 10px rgba(156, 39, 176, 0.2);
+        }
+
+        /* 현재 탭 포커스 */
+        .cat-btn.is-viewing:not(.is-start):not(.is-goal):not(.in-range) { 
+            border-color: var(--text-strong); color: var(--text-strong); font-weight: 600; box-shadow: 0 0 0 1px var(--text-strong);
+        }
+        .cat-btn.is-viewing.in-range { 
+            border-color: var(--primary); font-weight: 600; box-shadow: 0 0 0 1px var(--primary);
+        }
+
+        .divider { height: 1px; background: var(--border-color); margin: 32px 0; } /* 상하 여백 넓힘 */
+
+        /* --------------------------------------
+           [3] 레벨 버튼 그리드 영역
+           -------------------------------------- */
+        .level-scroll-area {
+            height: 400px; overflow-y: auto; overflow-x: hidden; padding-right: 16px;
+            display: flex; flex-direction: column; gap: 32px; /* 레벨 그룹 사이 여백 넓힘 */
+        }
+        
+        .level-scroll-area::-webkit-scrollbar { width: 6px; }
+        .level-scroll-area::-webkit-scrollbar-track { background: transparent; }
+        .level-scroll-area::-webkit-scrollbar-thumb { background-color: var(--border-color); border-radius: 4px; }
+        .level-scroll-area::-webkit-scrollbar-thumb:hover { background-color: var(--text-light); }
+
+        .level-group { display: flex; flex-direction: column; gap: 12px; }
+        
+        /* 레벨 타이틀 */
+        .level-title { 
+            font-size: 13px; font-weight: 700; color: var(--text-light); 
+            padding-left: 2px; text-transform: uppercase; letter-spacing: 0.05em; 
+        } 
+        
+        .level-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; } /* 버튼 간격 넓힘 */
+        
+        /* 레벨 버튼 (크기 키움) */
+        .lvl-btn {
+            height: 48px; display: flex; justify-content: center; align-items: center;
+            border-radius: 12px; font-size: 15px; font-weight: 500; cursor: pointer; 
+            background: var(--bg-card); color: var(--text-muted);
+            border: 1px solid var(--border-color);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .lvl-btn:hover { border-color: var(--text-light); color: var(--text-strong); transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.04); }
+        
+        /* 레벨 버튼 상태 */
+        .lvl-btn.in-range { 
+            background: var(--primary-light); color: var(--primary); 
+            border-color: #F0DDF4; font-weight: 600; 
+        }
+        .lvl-btn.is-start, .lvl-btn.is-goal, .lvl-btn.is-start.is-goal { 
+            background: var(--primary); color: #FFFFFF; 
+            border-color: var(--primary); font-weight: 700; 
+            box-shadow: 0 4px 10px rgba(156, 39, 176, 0.25);
+            transform: translateY(-1px);
+        }
+        .lvl-btn.is-start:hover, .lvl-btn.is-goal:hover { background: var(--primary-hover); border-color: var(--primary-hover); color:#FFF;}
+
+    </style>
+</head>
+<body>
+
+    <div class="modal-container">
+        
+        <div class="summary-bar">
+            <div class="center-arrow">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="5" y1="12" x2="19" y2="12"></line>
+                    <polyline points="12 5 19 12 12 19"></polyline>
+                </svg>
+            </div>
+
+            <div class="summary-point start active" id="tab-start">
+                <div class="point-label">
+                    <div class="point-icon">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="2"></circle></svg>
+                    </div>
+                    시작점
+                </div>
+                <div class="point-value">
+                    <span class="val-cat" id="summary-start-cat">Phonics Day</span> 
+                    <span class="val-lvl" id="summary-start-lvl">1-1</span>
+                </div>
+            </div>
+
+            <div class="summary-point end" id="tab-goal">
+                <div class="point-label end">
+                    목표점 
+                    <div class="point-icon">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
+                    </div>
+                </div>
+                <div class="point-value end">
+                    <span class="val-cat" id="summary-goal-cat">Master Reader</span> 
+                    <span class="val-lvl" id="summary-goal-lvl">2-4</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-title" id="col-title">어디서부터 시작할까요?</div>
+        
+        <div class="cat-list" id="cat-container">
+            <div class="cat-btn" data-val="Phonics Day">Phonics Day</div>
+            <div class="cat-btn" data-val="Nuance">Nuance</div>
+            <div class="cat-btn" data-val="Structure">Structure</div>
+            <div class="cat-btn" data-val="Essay">Essay</div>
+            <div class="cat-btn" data-val="Bookclub">Bookclub</div>
+            <div class="cat-btn" data-val="Critical">Critical</div>
+            <div class="cat-btn" data-val="Scholar">Scholar</div>
+            <div class="cat-btn" data-val="Academic">Academic</div>
+            <div class="cat-btn" data-val="Master Reader">Master Reader</div>
+        </div>
+        
+        <div class="divider"></div>
+        
+        <div class="level-scroll-area" id="levels-container"></div>
+
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const categoryConfig = {
+                'Phonics Day': { levels: 3, steps: 8 },
+                'Nuance': { levels: 1, steps: 8 },
+                'Structure': { levels: 2, steps: 8 },
+                'Essay': { levels: 9, steps: 8 },
+                'Bookclub': { levels: 18, steps: 4 },
+                'Critical': { levels: 18, steps: 4 },
+                'Scholar': { levels: 18, steps: 4 },
+                'Academic': { levels: 9, steps: 4 },
+                'Master Reader': { levels: 2, steps: 4 }
+            };
+
+            const catOrder = Object.keys(categoryConfig);
+
+            let currentTab = 'start'; 
+            let viewCat = 'Phonics Day'; 
+            
+            let state = {
+                startCat: 'Phonics Day',
+                startLvl: '1-1',
+                goalCat: 'Master Reader',
+                goalLvl: '2-4'
+            };
+
+            function getLevelValue(lvlStr) {
+                const parts = lvlStr.split('-');
+                return parseInt(parts[0]) * 100 + parseInt(parts[1]);
+            }
+
+            function isLevelActive(cat, lvl) {
+                const startCIdx = catOrder.indexOf(state.startCat);
+                const goalCIdx = catOrder.indexOf(state.goalCat);
+                const cIdx = catOrder.indexOf(cat);
+                
+                const startVal = getLevelValue(state.startLvl);
+                const goalVal = getLevelValue(state.goalLvl);
+                const val = getLevelValue(lvl);
+                
+                if (cIdx < startCIdx || cIdx > goalCIdx) return false;
+                
+                if (cIdx === startCIdx && cIdx === goalCIdx) {
+                    return val >= startVal && val <= goalVal;
+                } else if (cIdx === startCIdx) {
+                    return val >= startVal;
+                } else if (cIdx === goalCIdx) {
+                    return val <= goalVal;
+                } else {
+                    return true;
+                }
+            }
+
+            function validateRange() {
+                const startCIdx = catOrder.indexOf(state.startCat);
+                const goalCIdx = catOrder.indexOf(state.goalCat);
+                
+                if (startCIdx > goalCIdx) {
+                    if (currentTab === 'start') {
+                        state.goalCat = state.startCat;
+                        state.goalLvl = state.startLvl;
+                    } else {
+                        state.startCat = state.goalCat;
+                        state.startLvl = state.goalLvl;
+                    }
+                } else if (startCIdx === goalCIdx) {
+                    const startVal = getLevelValue(state.startLvl);
+                    const goalVal = getLevelValue(state.goalLvl);
+                    if (startVal > goalVal) {
+                        if (currentTab === 'start') {
+                            state.goalLvl = state.startLvl;
+                        } else {
+                            state.startLvl = state.goalLvl;
+                        }
+                    }
+                }
+            }
+
+            function generateLevelsHtml(cat) {
+                const config = categoryConfig[cat];
+                let html = '';
+                for(let i=1; i<=config.levels; i++) {
+                    html += `<div class="level-group"><div class="level-title">Level ${i}</div><div class="level-grid">`;
+                    for(let j=1; j<=config.steps; j++) {
+                        const val = `${i}-${j}`;
+                        let classes = ['lvl-btn'];
+                        
+                        if (isLevelActive(cat, val)) classes.push('in-range');
+                        if (cat === state.startCat && val === state.startLvl) classes.push('is-start');
+                        if (cat === state.goalCat && val === state.goalLvl) classes.push('is-goal');
+                        
+                        html += `<div class="lvl-btn ${classes.join(' ')}" data-val="${val}">${val}</div>`;
+                    }
+                    html += `</div></div>`;
+                }
+                return html;
+            }
+
+            function updateUI() {
+                document.getElementById('summary-start-cat').innerText = state.startCat;
+                document.getElementById('summary-start-lvl').innerText = state.startLvl;
+                document.getElementById('summary-goal-cat').innerText = state.goalCat;
+                document.getElementById('summary-goal-lvl').innerText = state.goalLvl;
+
+                document.getElementById('tab-start').classList.toggle('active', currentTab === 'start');
+                document.getElementById('tab-goal').classList.toggle('active', currentTab === 'goal');
+                document.getElementById('col-title').innerText = currentTab === 'start' ? '어디서부터 시작할까요?' : '어디까지 학습할까요?';
+
+                const startCIdx = catOrder.indexOf(state.startCat);
+                const goalCIdx = catOrder.indexOf(state.goalCat);
+
+                document.querySelectorAll('.cat-btn').forEach(btn => {
+                    const cat = btn.dataset.val;
+                    const cIdx = catOrder.indexOf(cat);
+                    
+                    btn.className = 'cat-btn'; 
+                    
+                    if (cIdx === startCIdx && cIdx === goalCIdx) {
+                        btn.classList.add('is-start', 'is-goal');
+                    } else if (cIdx === startCIdx) {
+                        btn.classList.add('is-start');
+                    } else if (cIdx === goalCIdx) {
+                        btn.classList.add('is-goal');
+                    } else if (cIdx > startCIdx && cIdx < goalCIdx) {
+                        btn.classList.add('in-range'); 
+                    }
+
+                    if (cat === viewCat) {
+                        btn.classList.add('is-viewing');
+                    }
+                });
+
+                document.getElementById('levels-container').innerHTML = generateLevelsHtml(viewCat);
+            }
+
+            document.getElementById('tab-start').addEventListener('click', () => {
+                currentTab = 'start'; viewCat = state.startCat; updateUI();
+            });
+            document.getElementById('tab-goal').addEventListener('click', () => {
+                currentTab = 'goal'; viewCat = state.goalCat; updateUI();
+            });
+
+            document.querySelectorAll('.cat-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const clickedCat = btn.dataset.val;
+                    viewCat = clickedCat;
+
+                    if (currentTab === 'start') {
+                        state.startCat = clickedCat;
+                        state.startLvl = '1-1';
+                    } else {
+                        state.goalCat = clickedCat;
+                        const config = categoryConfig[clickedCat];
+                        state.goalLvl = `${config.levels}-${config.steps}`;
+                    }
+                    validateRange();
+                    updateUI();
+                });
+            });
+
+            document.getElementById('levels-container').addEventListener('click', (e) => {
+                const btn = e.target.closest('.lvl-btn');
+                if (!btn) return;
+                const clickedLvl = btn.dataset.val;
+                
+                if (currentTab === 'start') {
+                    state.startCat = viewCat;
+                    state.startLvl = clickedLvl;
+                } else {
+                    state.goalCat = viewCat;
+                    state.goalLvl = clickedLvl;
+                }
+                validateRange();
+                updateUI();
+            });
+
+            updateUI();
+        });
+    </script>
+</body>
+</html>

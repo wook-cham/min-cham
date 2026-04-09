@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>학습 구간 설정 컴포넌트</title>
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    
+    <style>
+        /* [테스트용 배경 및 중앙 정렬] */
+        body {
+            margin: 0; 
+            padding: 50px 20px; 
+            background-color: #F3F4F6; 
+            display: flex; 
+            justify-content: center; 
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* 위젯 메인 컨테이너 */
+        .level-setting-widget {
+            --primary: #9C27B0;
+            --primary-light: #FAF5FB; 
+            --primary-hover: #8E24AA;
+            
+            --text-strong: #111827; 
+            --text-base: #374151;   
+            --text-muted: #6B7280;  
+            --text-light: #9CA3AF;  
+            
+            --border-color: #E5E7EB;
+            --bg-card: #FFFFFF;
+
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+            font-weight: 400;
+            box-sizing: border-box;
+            
+            width: 100%;
+            min-width: 800px;
+            max-width: 850px; 
+            background: var(--bg-card);
+            padding: 36px; 
+            border-radius: 16px;
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.05);
+
+            color: var(--text-base);
+            line-height: 1.5;
+        }
+
+        .level-setting-widget * { box-sizing: border-box; }
+
+        /* [1] 요약 탭 */
+        .ls-summary-bar {
+            position: relative; 
+            display: flex; 
+            justify-content: space-between; 
+            align-items: stretch;
+            margin-bottom: 20px; 
+            gap: 16px; 
+        }
+        
+        .ls-center-arrow {
+            position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+            display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: 10;
+            color: var(--text-light); 
+        }
+
+        .ls-summary-point { 
+            display: flex; flex-direction: column; justify-content: center; gap: 6px; cursor: pointer; 
+            padding: 16px 20px; 
+            border-radius: 12px; 
+            background: #F9FAFB; 
+            border: 1px solid var(--border-color); 
+            transition: all 0.2s ease; flex: 1; z-index: 1; 
+        }
+        
+        .ls-summary-point:hover { border-color: #D1D5DB; background: #F3F4F6; }
+        
+        .ls-summary-point.active { 
+            border-color: var(--primary); 
+            background: var(--primary-light); 
+            box-shadow: 0 0 0 1px var(--primary);
+        }
+
+        /* 라벨 — 안내 역할, 최대한 가볍게 */
+        .ls-point-label { 
+            font-size: 11px; font-weight: 400; color: var(--text-light); 
+            display: flex; align-items: center; gap: 6px; 
+            letter-spacing: 0.02em; 
+        }
+        .ls-point-label.end { justify-content: flex-end; }
+        
+        .ls-point-icon { 
+            width: 18px; height: 18px; border-radius: 5px; 
+            display: flex; align-items: center; justify-content: center; 
+            background: #F3F4F6; color: var(--text-light); 
+        }
+        
+        .ls-point-value { display: flex; align-items: baseline; gap: 10px; }
+        .ls-point-value.end { justify-content: flex-end; }
+
+        /* 카테고리명 — 400 보통, 색상으로 충분히 구분됨 */
+        .ls-val-cat { font-size: 15px; font-weight: 400; color: var(--text-base); letter-spacing: -0.02em; }
+
+        /* 레벨 번호 — 여기만 굵게, 이게 핵심 정보 */
+        .ls-val-lvl { font-size: 22px; font-weight: 700; color: var(--primary); letter-spacing: -0.03em; line-height: 1; }
+
+        /* [상단 안내 메시지] — 가볍고 조용하게, strong만 color로 강조 */
+        .ls-learning-range-msg {
+            background: #ffffff;
+            color: #707070;
+            padding: 5px 20px;
+            border-radius: 12px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: 400;
+            margin-bottom: 20px;
+            border: 1px solid #ffffff;
+            letter-spacing: -0.01em;
+        }
+
+        /* 타이틀명 강조 — 색상만으로, weight는 500으로 절제 */
+        .ls-learning-range-msg .hl-title {
+            font-weight: 500;
+            color: #e91e63;
+        }
+
+        /* 레벨 번호 강조 — 색상 + weight 700으로 핵심 표시 */
+        .ls-learning-range-msg .hl-level {
+            font-weight: 700;
+            color: #e91e63;
+        }
+
+        /* [2] 섹션 질문 타이틀 — 500으로 가이드 역할만 */
+        .ls-col-title { 
+            font-size: 13px; font-weight: 500; 
+            color: var(--text-muted); 
+            margin-bottom: 12px; 
+            letter-spacing: -0.01em; 
+        }
+
+        .ls-cat-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 24px; }
+        
+        /* 카테고리 버튼 기본 — 400으로 노이즈 없애기 */
+        .ls-cat-btn {
+            padding: 7px 15px; font-size: 13px; font-weight: 400; 
+            border-radius: 10px; 
+            background: var(--bg-card); color: var(--text-light); cursor: pointer; 
+            border: 1px solid var(--border-color);
+            transition: all 0.15s ease;
+            letter-spacing: -0.01em;
+        }
+        
+        .ls-cat-btn:hover { border-color: #D1D5DB; color: var(--text-base); }
+        
+        /* 범위 내 — 색상이 강조하므로 weight는 500만으로 */
+        .ls-cat-btn.in-range { background: var(--primary-light); color: var(--primary); border-color: #F0DDF4; font-weight: 500; }
+        
+        /* 선택됨 — 배경색 + 700으로 명확한 선택 상태 */
+        .ls-cat-btn.is-start, .ls-cat-btn.is-goal, .ls-cat-btn.is-start.is-goal { 
+            background: var(--primary); color: #FFFFFF; border-color: var(--primary); font-weight: 600; 
+            box-shadow: 0 4px 10px rgba(156, 39, 176, 0.25);
+        }
+
+        .ls-cat-btn.is-viewing:not(.is-start):not(.is-goal):not(.in-range) { 
+            border-color: var(--text-strong); color: var(--text-strong); font-weight: 500; box-shadow: 0 0 0 1px var(--text-strong);
+        }
+        .ls-cat-btn.is-viewing.in-range { 
+            border-color: var(--primary); font-weight: 500; box-shadow: 0 0 0 1px var(--primary);
+        }
+
+        .ls-divider { height: 1px; background: var(--border-color); margin: 24px 0; }
+
+        /* [3] 레벨 버튼 그리드 영역 */
+        .ls-level-scroll-area {
+            height: 280px; 
+            overflow-y: auto; overflow-x: hidden; padding-right: 12px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px 28px;
+            align-content: start;
+        }
+        
+        .ls-level-scroll-area::-webkit-scrollbar { width: 6px; }
+        .ls-level-scroll-area::-webkit-scrollbar-track { background: transparent; }
+        .ls-level-scroll-area::-webkit-scrollbar-thumb { background-color: var(--border-color); border-radius: 4px; }
+        .ls-level-scroll-area::-webkit-scrollbar-thumb:hover { background-color: var(--text-light); }
+
+        .ls-level-group { display: flex; flex-direction: column; gap: 8px; }
+        
+        /* 레벨 섹션 제목 — 300 얇게, 구분만 해주면 충분 */
+        .ls-level-title { 
+            font-size: 11px; font-weight: 400; color: var(--text-light); 
+            padding-left: 2px; letter-spacing: 0.04em; text-transform: uppercase;
+        } 
+        
+        .ls-level-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } 
+        
+        /* 레벨 버튼 기본 — 400 조용하게 */
+        .ls-lvl-btn {
+            height: 38px; 
+            display: flex; justify-content: center; align-items: center;
+            border-radius: 10px; font-size: 13px; font-weight: 400; cursor: pointer; 
+            background: var(--bg-card); color: var(--text-light);
+            border: 1px solid var(--border-color);
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            letter-spacing: -0.01em;
+        }
+        
+        .ls-lvl-btn:hover { 
+            border-color: var(--text-light); color: var(--text-base); 
+            transform: translateY(-1px); 
+            box-shadow: 0 3px 6px rgba(0,0,0,0.05); 
+        }
+        
+        /* 범위 내 — 색상이 강조, weight는 500 */
+        .ls-lvl-btn.in-range { 
+            background: var(--primary-light); color: var(--primary); 
+            border-color: #F0DDF4; font-weight: 500; 
+        }
+        
+        /* 선택된 시작/목표점 — 유일하게 700, 이게 전체의 주인공 */
+        .ls-lvl-btn.is-start, .ls-lvl-btn.is-goal, .ls-lvl-btn.is-start.is-goal { 
+            background: var(--primary); color: #FFFFFF; 
+            border-color: var(--primary); font-weight: 700; 
+            box-shadow: 0 4px 12px rgba(156, 39, 176, 0.3);
+            transform: translateY(-1px);
+        }
+        
+        .ls-lvl-btn.is-start:hover, .ls-lvl-btn.is-goal:hover { 
+            background: var(--primary-hover); border-color: var(--primary-hover); color:#FFF;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="level-setting-widget">
+        
+        <div class="ls-learning-range-msg">
+            <span id="ls-range-text"></span>
+        </div>
+
+        <div class="ls-summary-bar">
+            <div class="ls-center-arrow">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+            </div>
+
+            <div class="ls-summary-point start active" id="ls-tab-start">
+                <div class="ls-point-label">
+                    <div class="ls-point-icon">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><circle cx="12" cy="12" r="2"></circle></svg>
+                    </div>
+                    시작점 설정
+                </div>
+                <div class="ls-point-value">
+                    <span class="ls-val-cat" id="ls-summary-start-cat">Phonics Day</span> 
+                    <span class="ls-val-lvl" id="ls-summary-start-lvl">1-1</span>
+                </div>
+            </div>
+
+            <div class="ls-summary-point end" id="ls-tab-goal">
+                <div class="ls-point-label end">
+                    목표점 설정
+                    <div class="ls-point-icon">
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>
+                    </div>
+                </div>
+                <div class="ls-point-value end">
+                    <span class="ls-val-cat" id="ls-summary-goal-cat">Master Reader</span> 
+                    <span class="ls-val-lvl" id="ls-summary-goal-lvl">11-4</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="ls-col-title" id="ls-col-title">어디서부터 시작할까요?</div>
+        
+        <div class="ls-cat-list" id="ls-cat-container">
+            <div class="ls-cat-btn" data-val="Phonics Day">Phonics Day</div>
+            <div class="ls-cat-btn" data-val="Nuance">Nuance</div>
+            <div class="ls-cat-btn" data-val="Structure">Structure</div>
+            <div class="ls-cat-btn" data-val="Essay">Essay</div>
+            <div class="ls-cat-btn" data-val="Bookclub">Bookclub</div>
+            <div class="ls-cat-btn" data-val="Critical">Critical</div>
+            <div class="ls-cat-btn" data-val="Scholar">Scholar</div>
+            <div class="ls-cat-btn" data-val="Master Reader">Master Reader</div>
+        </div>
+        
+        <div class="ls-divider"></div>
+        
+        <div class="ls-level-scroll-area" id="ls-levels-container"></div>
+
+    </div>
+
+    <script>
+        (function() {
+            document.addEventListener('DOMContentLoaded', () => {
+                const categoryConfig = {
+                    'Phonics Day': ['Phonics Day 1', 'Phonics Day 2', 'Phonics Day 3', 'Phonics Day 4', 'Phonics Day 5', 'Phonics Day 6'],
+                    'Nuance': ['Nuance 1', 'Nuance 2'],
+                    'Structure': ['Structure 1', 'Structure 2', 'Structure 3', 'Structure 4'],
+                    'Essay': [
+                        'Essay 1-1', 'Essay 1-2', 'Essay 1-3', 'Essay 1-4', 'Essay 1-5', 'Essay 1-6',
+                        'Essay 2-1', 'Essay 2-2', 'Essay 2-3', 'Essay 2-4', 'Essay 2-5', 'Essay 2-6',
+                        'Essay 3-1', 'Essay 3-2', 'Essay 3-3', 'Essay 3-4', 'Essay 3-5', 'Essay 3-6'
+                    ],
+                    'Bookclub': [
+                        'Bookclub Reader 1-1', 'Bookclub Reader 1-2', 'Bookclub Reader 1-3', 'Bookclub Reader 1-4', 'Bookclub Reader 1-5', 'Bookclub Reader 1-6',
+                        'Bookclub Reader 2-1', 'Bookclub Reader 2-2', 'Bookclub Reader 2-3', 'Bookclub Reader 2-4', 'Bookclub Reader 2-5', 'Bookclub Reader 2-6',
+                        'Bookclub Reader 3-1', 'Bookclub Reader 3-2', 'Bookclub Reader 3-3', 'Bookclub Reader 3-4', 'Bookclub Reader 3-5', 'Bookclub Reader 3-6'
+                    ],
+                    'Critical': [
+                        'Critical Reader 1-1', 'Critical Reader 1-2', 'Critical Reader 1-3', 'Critical Reader 1-4', 'Critical Reader 1-5', 'Critical Reader 1-6',
+                        'Critical Reader 2-1', 'Critical Reader 2-2', 'Critical Reader 2-3', 'Critical Reader 2-4', 'Critical Reader 2-5', 'Critical Reader 2-6',
+                        'Critical Reader 3-1', 'Critical Reader 3-2', 'Critical Reader 3-3', 'Critical Reader 3-4', 'Critical Reader 3-5', 'Critical Reader 3-6'
+                    ],
+                    'Scholar': [
+                        'Scholar Reader 1-1', 'Scholar Reader 1-2', 'Scholar Reader 1-3', 'Scholar Reader 1-4', 'Scholar Reader 1-5', 'Scholar Reader 1-6',
+                        'Scholar Reader 2-1', 'Scholar Reader 2-2', 'Scholar Reader 2-3', 'Scholar Reader 2-4', 'Scholar Reader 2-5', 'Scholar Reader 2-6',
+                        'Scholar Reader 3-1', 'Scholar Reader 3-2', 'Scholar Reader 3-3', 'Scholar Reader 3-4', 'Scholar Reader 3-5', 'Scholar Reader 3-6'
+                    ],
+                    'Master Reader': [
+                        'Master Reader 1-1', 'Master Reader 1-2', 'Master Reader 1-3', 'Master Reader 1-4', 'Master Reader 1-5', 'Master Reader 1-6',
+                        'Master Reader 2-1', 'Master Reader 2-2', 'Master Reader 2-3', 'Master Reader 2-4', 'Master Reader 2-5'
+                    ]
+                };
+
+                const catOrder = Object.keys(categoryConfig);
+
+                let currentTab = 'start'; 
+                let viewCat = 'Phonics Day'; 
+                
+                let state = {
+                    startCat: 'Phonics Day',
+                    startLvl: '1-1',
+                    goalCat: 'Master Reader',
+                    goalLvl: '11-4' 
+                };
+
+                function getLevelValue(lvlStr) {
+                    const parts = lvlStr.split('-');
+                    return parseInt(parts[0]) * 100 + parseInt(parts[1]);
+                }
+
+                function isLevelActive(cat, lvl) {
+                    const startCIdx = catOrder.indexOf(state.startCat);
+                    const goalCIdx = catOrder.indexOf(state.goalCat);
+                    const cIdx = catOrder.indexOf(cat);
+                    
+                    const startVal = getLevelValue(state.startLvl);
+                    const goalVal = getLevelValue(state.goalLvl);
+                    const val = getLevelValue(lvl);
+                    
+                    if (cIdx < startCIdx || cIdx > goalCIdx) return false;
+                    
+                    if (cIdx === startCIdx && cIdx === goalCIdx) {
+                        return val >= startVal && val <= goalVal;
+                    } else if (cIdx === startCIdx) {
+                        return val >= startVal;
+                    } else if (cIdx === goalCIdx) {
+                        return val <= goalVal;
+                    } else {
+                        return true;
+                    }
+                }
+
+                function validateRange() {
+                    const startCIdx = catOrder.indexOf(state.startCat);
+                    const goalCIdx = catOrder.indexOf(state.goalCat);
+                    
+                    if (startCIdx > goalCIdx) {
+                        if (currentTab === 'start') {
+                            state.goalCat = state.startCat;
+                            state.goalLvl = state.startLvl;
+                        } else {
+                            state.startCat = state.goalCat;
+                            state.startLvl = state.goalLvl;
+                        }
+                    } else if (startCIdx === goalCIdx) {
+                        const startVal = getLevelValue(state.startLvl);
+                        const goalVal = getLevelValue(state.goalLvl);
+                        if (startVal > goalVal) {
+                            if (currentTab === 'start') {
+                                state.goalLvl = state.startLvl;
+                            } else {
+                                state.startLvl = state.goalLvl;
+                            }
+                        }
+                    }
+                }
+
+                function generateLevelsHtml(cat) {
+                    const subLevels = categoryConfig[cat];
+                    let html = '';
+                    
+                    for(let i=0; i<subLevels.length; i++) {
+                        const levelIdx = i + 1; 
+                        const levelTitle = subLevels[i]; 
+                        
+                        html += `<div class="ls-level-group"><div class="ls-level-title">${levelTitle}</div><div class="ls-level-grid">`;
+                        
+                        for(let j=1; j<=4; j++) {
+                            const val = `${levelIdx}-${j}`;
+                            let classes = ['ls-lvl-btn'];
+                            
+                            if (isLevelActive(cat, val)) classes.push('in-range');
+                            if (cat === state.startCat && val === state.startLvl) classes.push('is-start');
+                            if (cat === state.goalCat && val === state.goalLvl) classes.push('is-goal');
+                            
+                            html += `<div class="ls-lvl-btn ${classes.join(' ')}" data-val="${val}">${val}</div>`;
+                        }
+                        html += `</div></div>`;
+                    }
+                    return html;
+                }
+
+                function updateUI() {
+                    document.getElementById('ls-summary-start-cat').innerText = state.startCat;
+                    document.getElementById('ls-summary-start-lvl').innerText = state.startLvl;
+                    document.getElementById('ls-summary-goal-cat').innerText = state.goalCat;
+                    document.getElementById('ls-summary-goal-lvl').innerText = state.goalLvl;
+
+                    document.getElementById('ls-tab-start').classList.toggle('active', currentTab === 'start');
+                    document.getElementById('ls-tab-goal').classList.toggle('active', currentTab === 'goal');
+                    document.getElementById('ls-col-title').innerText = currentTab === 'start' ? '어디서부터 시작할까요?' : '어디까지 학습할까요?';
+
+                    const startCIdx = catOrder.indexOf(state.startCat);
+                    const goalCIdx = catOrder.indexOf(state.goalCat);
+
+                    document.querySelectorAll('.ls-cat-btn').forEach(btn => {
+                        const cat = btn.dataset.val;
+                        const cIdx = catOrder.indexOf(cat);
+                        
+                        btn.className = 'ls-cat-btn'; 
+                        
+                        if (cIdx === startCIdx && cIdx === goalCIdx) {
+                            btn.classList.add('is-start', 'is-goal');
+                        } else if (cIdx === startCIdx) {
+                            btn.classList.add('is-start');
+                        } else if (cIdx === goalCIdx) {
+                            btn.classList.add('is-goal');
+                        } else if (cIdx > startCIdx && cIdx < goalCIdx) {
+                            btn.classList.add('in-range'); 
+                        }
+
+                        if (cat === viewCat) {
+                            btn.classList.add('is-viewing');
+                        }
+                    });
+
+                    document.getElementById('ls-levels-container').innerHTML = generateLevelsHtml(viewCat);
+
+                    // [추가] 엑셀 데이터명(Title)과 세부 단계(Level)를 결합하여 텍스트 생성
+                    const startTitle = categoryConfig[state.startCat][parseInt(state.startLvl.split('-')[0]) - 1];
+                    const goalTitle = categoryConfig[state.goalCat][parseInt(state.goalLvl.split('-')[0]) - 1];
+                    
+                    document.getElementById('ls-range-text').innerHTML = 
+                        `<span class="hl-title">${startTitle}</span>의 <span class="hl-level">${state.startLvl}</span> 부터 <span class="hl-title">${goalTitle}</span>의 <span class="hl-level">${state.goalLvl}</span> 까지 학습을 시작합니다.`;
+                }
+
+                document.getElementById('ls-tab-start').addEventListener('click', () => {
+                    currentTab = 'start'; viewCat = state.startCat; updateUI();
+                });
+                document.getElementById('ls-tab-goal').addEventListener('click', () => {
+                    currentTab = 'goal'; viewCat = state.goalCat; updateUI();
+                });
+
+                document.querySelectorAll('.ls-cat-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const clickedCat = btn.dataset.val;
+                        viewCat = clickedCat;
+
+                        if (currentTab === 'start') {
+                            state.startCat = clickedCat;
+                            state.startLvl = '1-1';
+                        } else {
+                            state.goalCat = clickedCat;
+                            const subLevelsCount = categoryConfig[clickedCat].length;
+                            state.goalLvl = `${subLevelsCount}-4`; 
+                        }
+                        validateRange();
+                        updateUI();
+                    });
+                });
+
+                document.getElementById('ls-levels-container').addEventListener('click', (e) => {
+                    const btn = e.target.closest('.ls-lvl-btn');
+                    if (!btn) return;
+                    const clickedLvl = btn.dataset.val;
+                    
+                    if (currentTab === 'start') {
+                        state.startCat = viewCat;
+                        state.startLvl = clickedLvl;
+                    } else {
+                        state.goalCat = viewCat;
+                        state.goalLvl = clickedLvl;
+                    }
+                    validateRange();
+                    updateUI();
+                });
+
+                updateUI();
+            });
+        })();
+    </script>
+</body>
+</html>
